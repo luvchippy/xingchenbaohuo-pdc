@@ -1,0 +1,29 @@
+{
+  "serverAddr": "<PUBLIC_HOST>",
+  "serverPort": 7000,
+  "auth": {
+    "method": "token",
+    "token": "<FRP_TOKEN>"
+  },
+  "log": {
+    "to": "C:\\frp\\frpc.log",
+    "level": "info",
+    "maxDays": 7
+  },
+  "proxies": [
+    {
+      "name": "cloudpc-ssh",
+      "type": "tcp",
+      "localIP": "127.0.0.1",
+      "localPort": 22,
+      "remotePort": 2223
+    },
+    {
+      "name": "cloudpc-dashboard",
+      "type": "tcp",
+      "localIP": "127.0.0.1",
+      "localPort": 8590,
+      "remotePort": 8083
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+# Example systemd unit: put at /etc/systemd/system/frp-port-forward.service
+# Adjust ExecStart and the Environment values to match your deployment.
+[Unit]
+Description=Forward public TCP port to a local frps proxy port
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=LISTEN_HOST=0.0.0.0
+Environment=LISTEN_PORT=3389
+Environment=TARGET_HOST=127.0.0.1
+Environment=TARGET_PORT=2223
+ExecStart=/usr/bin/python3 /usr/local/bin/frp-port-forward.py
+Restart=always
+RestartSec=2
+User=root
+
+[Install]
+WantedBy=multi-user.target
