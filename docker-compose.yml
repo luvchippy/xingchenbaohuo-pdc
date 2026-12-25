@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     ports:
       # 走 Cloudflare Tunnel（cloudflared 同机）时建议改为 "127.0.0.1:8590:8590"，origin 不对外开口
-      - "8590:8590"
+      - "127.0.0.1:8590:8590"
     environment:
       - TZ=Asia/Shanghai
       - PORT=8590
@@ -22,3 +22,14 @@ services:
     volumes:
       - ./data:/app/data
       # 鉴权：页面「账号登录」输入手机号+密码，JWT 自动写入 data/jwt.txt 并自动续期
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8590/login',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
