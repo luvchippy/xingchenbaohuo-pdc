@@ -35,6 +35,19 @@ TeleAgent 云电脑（Windows，无公网 IP）
 - `.gitignore` 已忽略 `data/`、`.env`、`node_modules/`、`*.log`。
 - 文档与示例统一使用 `<PUBLIC_HOST>`、`<SUBDOMAIN>`、`<FRP_TOKEN>`、`<SSH_REMOTE_PORT>` 等占位符。
 
+## 中转机（frps）选型
+
+中转机只需要满足三件事：**公网 IP 可达**、**云电脑能出站连到它**、**常开**。frps 是单个 Go 二进制，内存占用很小（约十几 MB）。
+
+| 方案 | 能否做 frps 中转 | 说明 |
+|---|---|---|
+| 已有公网 VPS / GCE 免费 e2-micro / Oracle Always Free 等 | ✅ | 放行一个 frps `bindPort`（如 7000）和暴露给外部的端口（如 SSH 2222-2230 / 3389），启动 `frps -c frps.toml` 即可 |
+| Cloudflare Tunnel（免费） | ✅（HTTPS / SSH 代理） | 不需要公网 IP：`cloudflared` 在云电脑上主动出站连 Cloudflare，面板用 HTTPS 子域名访问；SSH 用 `cloudflared access ssh` + 本机 `ProxyCommand`。需要域名托管在 Cloudflare |
+| Cloudflare Worker | ❌ 不能做 TCP 中转 | Worker 不能监听公网 TCP 端口，无法承载 frpc/SSH；只能跑 Cron Trigger 定时调 TeleAgent 的 HTTPS 接口做「HTTP 保活」，但 JWT 会过期、自动重登要过滑块验证码，且不能用于 SSH 运维 |
+| instabox 等只有网关入口的免费沙盒 | ❌ 不能做中转 | 只有平台网关的 2222 入口，没有自己的公网入站 IP；只能跑保活面板 |
+
+如果主中转机位于中国大陆且有域名，注意 80/443 可能被 ICP 拦截；用 Cloudflare Tunnel 或把 frps 放在有公网 IP 的境外/云主机上即可。
+
 ## 1. 常开服务器（Docker，主保活）
 
 ```bash
