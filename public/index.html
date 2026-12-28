@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeleAgent 多账号保活控制台</title>
+<style>
+:root{
+  --bg:#0b1220;--card:#121a2b;--card2:#0e1626;--line:#223046;--txt:#e2e8f0;--sub:#8fa3c0;
+  --ok:#34d399;--warn:#fbbf24;--err:#f87171;--blue:#60a5fa;--violet:#a78bfa;--cyan:#22d3ee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui;
+  min-height:100vh;padding:20px}
+h1{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
+h1 .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok)}
+.sub{color:var(--sub);font-size:12px}
+
+/* 顶栏 */
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.top .left{display:flex;flex-direction:column;gap:4px}
+.top .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* 双栏 */
+.layout{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start}
+.side{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;
+  position:sticky;top:20px;max-height:calc(100vh - 40px);display:flex;flex-direction:column}
+.side h2{font-size:12px;color:var(--sub);font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between}
+.acc-list{overflow:auto;display:flex;flex-direction:column;gap:6px;flex:1}
+.acc{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;cursor:pointer;transition:.15s}
+.acc:hover{border-color:#2e4166;background:#152038}
+.acc.on{border-color:#3b82f6;background:#152a4a}
+.acc .n{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.acc .n i{width:7px;height:7px;border-radius:50%;flex:none}
+.acc .m{font-size:11px;color:var(--sub);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.acc .m b{color:var(--txt);font-weight:600}
+.dot-ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot-warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.dot-err{background:var(--err);box-shadow:0 0 8px var(--err)}
+.dot-off{background:#64748b}
+
+/* 卡片 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative}
+.card h2{font-size:13px;color:var(--sub);font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.big{font-size:26px;font-weight:700;margin:2px 0 4px}
+.row{display:flex;justify-content:space-between;padding:3px 0;font-size:13px;gap:10px}
+.row b{color:var(--txt);font-weight:600;text-align:right;word-break:break-all}
+.row span{color:var(--sub);flex:none}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:600}
+.p-ok{background:rgba(52,211,153,.15);color:var(--ok)}
+.p-warn{background:rgba(251,191,36,.15);color:var(--warn)}
+.p-err{background:rgba(248,113,113,.15);color:var(--err)}
+.p-off{background:rgba(143,163,192,.15);color:var(--sub)}
+.btn{background:#1c2a44;border:1px solid #2e4166;color:var(--txt);border-radius:8px;padding:6px 14px;
+  font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{background:#26375a}
+.btn.primary{background:#2563eb;border-color:#3b82f6}
+.btn.primary:hover{background:#3b82f6}
+.btn.danger{background:#7f1d1d;border-color:#b91c1c}
+.btn.danger:hover{background:#991b1b}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.logs{background:var(--card2);border:1px solid var(--line);border-radius:12px;margin-top:14px;padding:14px;max-height:300px;overflow:auto}
+.logs h2{font-size:13px;color:var(--sub);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.log-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:400}
+.log-tools select{font-size:12px;padding:3px 6px}
+.btn.sm{padding:3px 10px;font-size:11.5px;border-radius:6px}
+.logline{font:12px/1.7 Consolas,monospace;padding:1px 0;color:var(--sub)}
+.logline .t{color:#5b6f8f}
+.logline .s{color:#6b7fa8}
+.logline .a{color:var(--cyan)}
+.logline.info .m{color:var(--txt)}
+.logline.warning .m{color:var(--warn)}
+.logline.error .m{color:var(--err)}
+.log-empty{padding:18px;text-align:center;color:#5b6f8f;font-size:12.5px}
+.bar{height:6px;background:#1e2a44;border-radius:4px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+input[type=time],input[type=number],select,.inp{background:#0d1526;border:1px solid var(--line);color:var(--txt);
+  border-radius:6px;padding:5px 8px;font-size:13px;font-family:inherit}
+input[type=number]{width:88px}
+.inp{width:100%;margin:3px 0}
+.planbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.planbox label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.planrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.on{display:flex}
+.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:400px}
+.mbox h3{margin-bottom:10px}
+.mbox p{color:var(--sub);font-size:13px;margin-bottom:16px}
+.mfoot{display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;top:18px;right:18px;background:#152238;border:1px solid var(--line);border-left:3px solid var(--ok);
+  border-radius:8px;padding:10px 16px;font-size:13px;display:none;z-index:60;max-width:320px}
+.toast.bad{border-left-color:var(--err)}
+.empty{padding:26px 12px;text-align:center;color:var(--sub);font-size:13px;line-height:1.9}
+.hint{font-size:11px;color:#5b6f8f;margin-top:6px;line-height:1.7}
+
+@media (max-width:820px){
+  body{padding:12px}
+  .layout{grid-template-columns:1fr}
+  .side{position:static;max-height:none}
+  .acc-list{max-height:220px}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="left">
+    <h1><span class="dot"></span>TeleAgent 多账号保活</h1>
+    <div class="sub">每个账号独立登录态、独立换票、独立心跳 · 部署机 <span id="sys-brief">--</span></div>
+  </div>
+  <div class="right">
+    <button class="btn primary" id="btn-add">+ 新增账号</button>
+    <button class="btn" id="btn-notify">通知设置</button>
+    <button class="btn" id="btn-logout">退出登录</button>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="side">
+    <h2>账号列表 <span class="sub" id="acc-count"></span></h2>
+    <div class="acc-list" id="acc-list"></div>
+  </aside>
+
+  <main id="main">
+    <div class="empty" id="empty">还没有账号<br>点右上角「新增账号」添加第一个</div>
+
+    <div id="detail" style="display:none">
+      <div class="grid">
+        <!-- 实例保活 -->
+        <div class="card">
+          <h2>🔌 实例保活 <span id="ka-state" class="pill p-off">未启动</span></h2>
+          <div class="big" id="ka-uptime">--</div>
+          <div class="row"><span>实例 ID</span><b id="ka-id" style="font-size:11px">--</b></div>
+          <div class="row"><span>上次活跃</span><b id="ka-last">--</b></div>
+          <div class="row"><span>换票轮数</span><b id="ka-hb">--</b></div>
+          <div class="row"><span>心跳信号</span><b id="ka-heart">--</b></div>
+          <div class="row"><span>自愈次数</span><b id="ka-heal">--</b></div>
+          <div class="actions">
+            <button class="btn primary" id="ka-open">🚀 打开云电脑</button>
+            <button class="btn" id="ka-toggle">暂停/恢复</button>
+            <button class="btn" id="ka-reconnect">立即保活</button>
+          </div>
+          <div class="planbox">
+            <label>保活间隔（秒）</label>
+            <div class="planrow">
+              <input type="number" id="cfg-refresh" min="60" step="30">
+              <button class="btn" id="ka-refresh-save">保存</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 签到积分 -->
+        <div class="card">
+          <h2>🎁 签到积分 <span id="pt-claimed" class="pill p-off">--</span></h2>
+          <div class="big" id="pt-balance">-- 积分</div>
+          <div class="row"><span>套餐</span><b id="pt-plan">--</b></div>
+          <div class="row"><span>下次自动领取</span><b id="pt-next">--</b></div>
+          <div class="actions">
+            <button class="btn primary" id="pt-claim">立即领取</button>
+            <button class="btn" id="pt-refresh">刷新状态</button>
+          </div>
+          <div class="planbox">
+            <label>每日领取时间</label>
+            <div class="planrow">
+              <input type="time" id="cfg-time">
+              <button class="btn" id="pt-time-save">保存</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 电源管理 -->
+        <div class="card">
+          <h2>⚡ 电源管理</h2>
+          <div class="row"><span>平台服务</span><b id="pw-service">--</b></div>
+          <div class="row"><span>重启计划</span><b id="pw-plan">无</b></div>
+          <div class="actions">
+            <button class="btn danger" id="pw-restart">重启云电脑</button>
+            <button class="btn danger" id="pw-rebuild">重置云电脑服务</button>
+            <button class="btn" id="pw-queue-cancel" style="display:none">取消排队</button>
+          </div>
+          <div class="planbox" id="pw-plan-box">
+            <label><input type="checkbox" id="pw-plan-on"> 定时重启计划</label>
+            <div class="planrow">
+              <select id="pw-plan-mode">
+                <option value="daily">每日</option>
+                <option value="weekly">每周</option>
+              </select>
+              <select id="pw-plan-day">
+                <option value="0">周日</option><option value="1">周一</option><option value="2">周二</option>
+                <option value="3">周三</option><option value="4">周四</option><option value="5">周五</option>
+                <option value="6">周六</option>
+              </select>
+              <input type="time" id="pw-plan-time">
+              <button class="btn" id="pw-plan-save">保存计划</button>
+            </div>
+            <div class="row" id="pw-plan-hint" style="display:none"><span>提示</span><b>未登录：定时计划需先登录该账号</b></div>
+          </div>
+        </div>
+
+        <!-- 账号登录 -->
+        <div class="card">
+          <h2>🔑 账号登录 <span id="lg-pill" class="pill p-off">--</span></h2>
+          <div class="row"><span>登录账号</span><b id="lg-account">--</b></div>
+          <div class="row"><span>凭据有效期</span><b id="lg-days">--</b></div>
+          <div class="row"><span>自动续期</span><b id="lg-auto">--</b></div>
+          <div id="lg-pwd-box">
+            <input type="text" class="inp" id="lg-user" placeholder="登录账号" autocomplete="off">
+            <input type="password" class="inp" id="lg-pass" placeholder="密码" autocomplete="new-password">
+            <label style="font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px;margin:4px 0">
+              <input type="checkbox" id="lg-remember" checked> 记住密码（快过期时自动重登）
+            </label>
+            <div class="actions">
+              <button class="btn primary" id="lg-login">登录获取凭据</button>
+              <button class="btn" id="lg-relogin">立即续期</button>
+              <button class="btn" id="lg-logout">清除登录</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 部署机（全局信息，放这里便于对照） -->
+      <div class="grid" style="margin-top:14px">
+        <div class="card">
+          <h2>🖥️ 部署机状态</h2>
+          <div class="row"><span>主机名</span><b id="sy-host">--</b></div>
+          <div class="row"><span>系统</span><b id="sy-os">--</b></div>
+          <div class="row"><span>运行时长</span><b id="sy-uptime">--</b></div>
+          <div class="row"><span>CPU</span><b id="sy-cpu">--%</b></div>
+          <div class="bar"><i id="sy-cpu-bar" style="width:0"></i></div>
+          <div class="row"><span>内存</span><b id="sy-mem">--</b></div>
+          <div class="bar"><i id="sy-mem-bar" style="width:0;background:linear-gradient(90deg,var(--violet),#f472b6)"></i></div>
+          <div class="hint">这是工具所在机器；云电脑状态看「实例保活」</div>
+        </div>
+        <div class="card">
+          <h2>⚙️ 账号操作</h2>
+          <div class="row"><span>显示名</span><b id="ac-name">--</b></div>
+          <div class="row"><span>状态</span><b id="ac-enabled">--</b></div>
+          <div class="actions">
+            <button class="btn" id="ac-rename">重命名</button>
+            <button class="btn" id="ac-disable">停用 / 启用</button>
+            <button class="btn danger" id="ac-delete">删除账号</button>
+          </div>
+          <div class="hint">停用后该账号不再换票与领取积分，登录态保留。</div>
+        </div>
+      </div>
+
+      <div class="logs">
+        <h2>
+          <span>📜 活动日志</span>
+          <span class="log-tools">
+            <select id="log-account" title="只看某个账号的日志">
+              <option value="">全部账号</option>
+            </select>
+            <span class="sub" id="log-count"></span>
+            <button class="btn sm" id="log-refresh" title="立即刷新">刷新</button>
+            <button class="btn sm danger" id="log-clear">清空</button>
+          </span>
+        </h2>
+        <div id="logs"></div>
+        <div class="log-empty" id="log-empty" style="display:none">暂无日志</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 新增账号 --> <div class="modal" id="modal-add"><div class="mbox">
+  <h3>新增账号</h3>
+  <p>填写该账号自己的登录凭据，各账号互不影响。</p>
+  <input type="text" class="inp" id="add-name" placeholder="显示名（如 小号A）">
+  <input type="text" class="inp" id="add-account" placeholder="登录账号">
+  <input type="password" class="inp" id="add-pass" placeholder="密码">
+  <label style="font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px;margin:4px 0">
+    <input type="checkbox" id="add-enabled" checked> 创建后立即开始保活
+  </label>
+  <div class="mfoot">
+    <button class="btn" data-close>取消</button>
+    <button class="btn primary" id="add-ok">创建并登录</button>
+  </div>
+</div></div>
+
+<!-- 通知设置 --> <div class="modal" id="modal-notify"><div class="mbox">
+  <h3>通知设置</h3>
+  <p>企业微信机器人 webhook：掉线、自动拉起、积分到账时推送。</p>
+  <label style="font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px;margin-bottom:8px">
+    <input type="checkbox" id="nt-on"> 启用通知
+  </label>
+  <input type="text" class="inp" id="nt-webhook" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...">
+  <div class="mfoot" style="margin-top:14px">
+    <button class="btn" data-close>取消</button>
+    <button class="btn" id="nt-test">发测试</button>
+    <button class="btn primary" id="nt-save">保存</button>
+  </div>
+</div></div>
+
+<!-- 通用确认 --> <div class="modal" id="confirm"><div class="mbox">
+  <h3 id="cf-title">确认操作</h3>
+  <p id="cf-text"></p>
+  <div class="mfoot">
+    <button class="btn" data-close>取消</button>
+    <button class="btn danger" id="cf-yes">确认执行</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+
+let S = { accounts: [], system: {} };
+let curId = localStorage.getItem('ta.cur') || '';
+let editing = false;
+
+async function api(url, opt) {
+  const r = await fetch(url, opt);
+  if (r.status === 401) { location.replace('/login'); throw new Error('未登录'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false || j.error) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+const post = (url, body) => api(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+const del = (url) => api(url, { method: 'DELETE' });
+
+function toast(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (bad ? ' bad' : '');
+  t.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+
+function phaseDot(a) {
+  if (a.enabled === false) return 'dot-off';
+  const st = a.keepalive && a.keepalive.state;
+  if (st === 'online') return 'dot-ok';
+  if (st === 'error') return 'dot-err';
+  if (st === 'off') return 'dot-off';
+  return 'dot-warn';
+}
+
+function renderList() {
+  const list = S.accounts || [];
+  $('acc-count').textContent = list.length ? `${list.length} 个` : '';
+  if (!list.length) {
+    $('acc-list').innerHTML = '<div class="hint" style="padding:10px 2px">暂无账号</div>';
+    $('empty').style.display = 'block';
+    $('detail').style.display = 'none';
+    return;
+  }
+  $('empty').style.display = 'none';
+  $('detail').style.display = 'block';
+  if (!curId || !list.some((a) => a.id === curId)) curId = list[0].id;
+
+  $('acc-list').innerHTML = list.map((a) => {
+    const ka = a.keepalive || {};
+    const au = a.auth || {};
+    const stText = { online:'在线保活', connecting:'连接中', starting:'启动中', healing:'自愈中', error:'异常', off:'已停' }[ka.state] || (a.enabled === false ? '已停用' : '待机');
+    return `<div class="acc${a.id === curId ? ' on' : ''}" data-id="${a.id}">
+      <div class="n"><i class="${phaseDot(a)}"></i>${esc(a.name)}</div>
+      <div class="m"><span>${esc(stText)}</span><span>换票 <b>${ka.cycles || 0}</b></span><span>剩 <b>${au.days_left != null ? au.days_left : '-'}</b> 天</span></div>
+    </div>`;
+  }).join('');
+  [...document.querySelectorAll('.acc')].forEach((el) => {
+    el.addEventListener('click', () => {
+      curId = el.dataset.id;
+      localStorage.setItem('ta.cur', curId);
+      renderList(); renderDetail();
+    });
+  });
+}
+
+function phaseText(ka, enabled) {
+  if (enabled === false) return ['p-off', '已停用'];
+  return { online:['p-ok','保活中'], starting:['p-warn','启动中'], healing:['p-warn','自愈中'], error:['p-err','异常'], off:['p-off','已停'] }[ka.state] || ['p-off', ka.state || '待机'];
+}
+
+function renderDetail() {
+  const a = (S.accounts || []).find((x) => x.id === curId);
+  if (!a) return;
+  const ka = a.keepalive || {}, au = a.auth || {}, pt = a.points || {}, pw = a.power || {}, sc = a.scheduler || {};
+
+  const [cls, txt] = phaseText(ka, a.enabled);
+  $('ka-state').className = 'pill ' + cls; $('ka-state').textContent = txt;
+  $('ka-uptime').textContent = ka.instance_status_text || (ka.state === 'online' ? '运行中' : '--');
+  $('ka-id').textContent = ka.instance_id || '--';
+  $('ka-last').textContent = ka.last_ticket_text || '--';
+  $('ka-hb').textContent = ka.cycles != null ? ka.cycles + ' 轮' : '--';
+  $('ka-heart').textContent = ka.heartbeats != null ? `${ka.heartbeats} 轮` : '--';
+  $('ka-heal').textContent = ka.healed != null ? ka.healed + ' 次' : '--';
+
+  $('pt-balance').textContent = pt.balance != null ? pt.balance + ' 积分' : (pt.error ? '获取失败' : '--');
+  $('pt-plan').textContent = pt.plan || '--';
+  $('pt-next').textContent = sc.next_claim_text || '--';
+  const cp = $('pt-claimed');
+  if (sc.claiming) { cp.className = 'pill p-warn'; cp.textContent = '领取中…'; }
+  else if (sc.last_claim_date === todayCN()) { cp.className = 'pill p-ok'; cp.textContent = '今日已领'; }
+  else if (a.enabled === false) { cp.className = 'pill p-off'; cp.textContent = '已停用'; }
+  else { cp.className = 'pill p-warn'; cp.textContent = '待领取'; }
+
+  const ss = ka.service_status || {};
+  $('pw-service').textContent = ss.ok ? '正常' : (ss.error ? '异常' : '--');
+  $('pw-service').style.color = ss.ok ? 'var(--ok)' : (ss.error ? 'var(--err)' : '');
+  $('pw-restart').disabled = !au.ok || a.enabled === false;
+  $('pw-rebuild').disabled = !au.ok || a.enabled === false;
+  $('pw-queue-cancel').style.display = ka.instance_status === 5 ? 'inline-block' : 'none';
+
+  const plan = pw.restart_plan || { enabled: false, mode: 'daily', time: '04:30', weekday: 0 };
+  $('pw-plan').textContent = pw.restart_plan_text || '无';
+  const editingPlan = document.activeElement && $('pw-plan-box').contains(document.activeElement);
+  $('pw-plan-hint').style.display = au.ok ? 'none' : 'flex';
+  ['pw-plan-on','pw-plan-mode','pw-plan-day','pw-plan-time','pw-plan-save'].forEach((id) => { $(id).disabled = !au.ok; });
+  if (!editingPlan) {
+    $('pw-plan-on').checked = !!plan.enabled;
+    $('pw-plan-mode').value = plan.mode;
+    $('pw-plan-day').value = String(plan.weekday);
+    if (!$('pw-plan-time').value) $('pw-plan-time').value = plan.time;
+  }
+  $('pw-plan-day').style.display = $('pw-plan-mode').value === 'weekly' ? '' : 'none';
+
+  const lp = $('lg-pill');
+  if (au.ok) { lp.className = 'pill p-ok'; lp.textContent = au.has_password ? '密码登录' : 'JWT 文件'; }
+  else { lp.className = 'pill p-err'; lp.textContent = '未登录'; }
+  $('lg-account').textContent = au.account_masked || '未保存';
+  $('lg-days').textContent = au.ok ? `${au.expires_text}（剩 ${au.days_left} 天）` : (au.error || '--');
+  $('lg-auto').textContent = au.relogin_check_text || '未配置';
+  $('lg-relogin').disabled = !au.has_password;
+  $('lg-logout').disabled = !au.ok && !au.has_password;
+  if (!$('lg-user').value) $('lg-user').value = '';
+  if (!$('cfg-time').value) $('cfg-time').value = sc.claim_time || '08:05';
+  if (!$('cfg-refresh').value) $('cfg-refresh').value = ka.refresh_sec || 300;
+
+  $('ac-name').textContent = a.name;
+  $('ac-enabled').textContent = a.enabled === false ? '已停用' : '启用中';
+  $('ac-disable').textContent = a.enabled === false ? '启用该账号' : '停用该账号';
+
+  const sy = S.system || {};
+  $('sy-host').textContent = sy.hostname || '--';
+  $('sy-os').textContent = sy.platform || '--';
+  $('sy-uptime').textContent = sy.uptime_text || '--';
+  $('sy-cpu').textContent = (sy.cpu_pct != null ? sy.cpu_pct : '--') + '%';
+  $('sy-cpu-bar').style.width = (sy.cpu_pct || 0) + '%';
+  $('sy-mem').textContent = (sy.mem_used_gb != null) ? `${sy.mem_used_gb} / ${sy.mem_total_gb} GB (${sy.mem_pct}%)` : '--';
+  $('sy-mem-bar').style.width = (sy.mem_pct || 0) + '%';
+  $('sys-brief').textContent = `CPU ${sy.cpu_pct != null ? sy.cpu_pct : '-'}% · 内存 ${sy.mem_pct != null ? sy.mem_pct : '-'}%`;
+}
+
+function todayCN() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+let lastLogSig = '';
+let logAutoScroll = true;   // 用户手动向上翻看时暂停自动吸顶
+
+async function loadLogs() {
+  try {
+    const acc = $('log-account').value;
+    const q = acc ? `?account=${encodeURIComponent(acc)}&limit=300` : '?limit=300';
+    const r = await fetch('/api/logs' + q);
+    if (r.status === 401) { location.replace('/login'); return; }
+    const j = await r.json();
+    const ls = (j && j.data) || [];
+    const sig = acc + '|' + ls.map((l) => l.id).join(',');
+    if (sig === lastLogSig) return;
+    lastLogSig = sig;
+
+    const box = $('logs');
+    // 列表已是最新在前：向上滚动（scrollTop 变小）说明在看历史，此时不要打断
+    const nearTop = box.scrollTop < 30;
+    box.innerHTML = ls.map((l) =>
+      `<div class="logline ${esc(l.level)}">` +
+      `<span class="t">[${esc(l.timestamp)}]</span> ` +
+      `<span class="s">${esc(l.source)}</span> ` +
+      (l.account ? `<span class="a">[${esc(l.account)}]</span> ` : '') +
+      `<span class="m">${esc(l.message)}</span></div>`
+    ).join('');
+    $('log-empty').style.display = ls.length ? 'none' : 'block';
+    $('log-count').textContent = ls.length ? `${ls.length} 条` : '';
+    if (nearTop && logAutoScroll) box.scrollTop = 0;
+  } catch {}
+}
+
+// 日志账号下拉：只在账号集合真正变化时重建，避免刷新时把用户的筛选重置掉
+let lastAccSignature = '';
+function renderLogAccounts() {
+  const sel = $('log-account');
+  const names = (S.accounts || []).map((a) => a.name);
+  const sig = names.join('\u0001');
+  if (sig === lastAccSignature) return;
+  lastAccSignature = sig;
+
+  const cur = sel.value;
+  sel.innerHTML = ['<option value="">全部账号</option>']
+    .concat(names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`))
+    .join('');
+  if (cur && names.includes(cur)) sel.value = cur;
+  else if (cur) { sel.value = ''; lastLogSig = ''; }
+}
+
+$('log-account').addEventListener('change', () => { lastLogSig = ''; $('logs').scrollTop = 0; loadLogs(); });
+$('log-refresh').addEventListener('click', () => { lastLogSig = ''; $('logs').scrollTop = 0; logAutoScroll = true; loadLogs(); });
+$('log-clear').addEventListener('click', () => {
+  confirmBox('清空日志', '将清除全部账号的日志（内存记录与今天的日志文件）。往天的归档文件保留。', async () => {
+    try {
+      await post('/api/logs/clear');
+      lastLogSig = '';
+      toast('日志已清空');
+      loadLogs();
+    } catch (e) { toast(e.message, true); }
+  });
+});
+$('logs').addEventListener('scroll', () => {
+  logAutoScroll = $('logs').scrollTop < 30;
+});
+
+async function refresh() {
+  try {
+    const r = await api('/api/status');
+    S = { accounts: r.accounts || [], system: r.system || {}, notify: r.notify || {} };
+    renderList();
+    renderLogAccounts();
+    renderDetail();
+  } catch (e) {
+    if (e.message !== '未登录') toast('刷新失败：' + e.message, true);
+  }
+}
+
+// ---------- 交互 ----------
+function accUrl(suffix) { return `/api/accounts/${encodeURIComponent(curId)}/${suffix}`; }
+function needAcc() { if (!curId) { toast('先选一个账号', true); return false; } return true; }
+
+function confirmBox(title, text, onYes) {
+  $('cf-title').textContent = title;
+  $('cf-text').textContent = text;
+  $('confirm').classList.add('on');
+  $('cf-yes').onclick = async () => {
+    $('confirm').classList.remove('on');
+    await onYes();
+  };
+}
+
+$('ka-open').onclick = async () => {
+  if (!needAcc()) return;
+  try {
+    const r = await post(accUrl('desktop'));
+    if (r.url) window.open(r.url, '_blank');
+    else toast('没拿到入口地址', true);
+  } catch (e) { toast(e.message, true); }
+};
+$('ka-toggle').onclick = async () => {
+  if (!needAcc()) return;
+  try { const r = await post(accUrl('keepalive-toggle')); toast(r.enabled ? '保活已恢复' : '保活已暂停'); refresh(); }
+  catch (e) { toast(e.message, true); }
+};
+$('ka-reconnect').onclick = async () => {
+  if (!needAcc()) return;
+  try { await post(accUrl('reconnect')); toast('已触发一轮保活'); refresh(); }
+  catch (e) { toast(e.message, true); }
+};
+$('ka-refresh-save').onclick = async () => {
+  if (!needAcc()) return;
+  try {
+    await post(accUrl('config'), { keepalive: { refreshSec: Number($('cfg-refresh').value) } });
+    toast('保活间隔已保存'); refresh();
+  } catch (e) { toast(e.message, true); }
+};
+
+$('pt-claim').onclick = async () => {
+  if (!needAcc()) return;
+  try { const r = await post(accUrl('points-claim')); toast(r && r.ok ? '领取完成' : (r.error || '见日志')); refresh(); }
+  catch (e) { toast(e.message, true); }
+};
+$('pt-refresh').onclick = async () => {
+  if (!needAcc()) return;
+  try { await post(accUrl('points-refresh')); toast('已刷新'); refresh(); }
+  catch (e) { toast(e.message, true); }
+};
+$('pt-time-save').onclick = async () => {
+  if (!needAcc()) return;
+  try {
+    await post(accUrl('config'), { points: { claim_time: $('cfg-time').value } });
+    toast('领取时间已保存'); refresh();
+  } catch (e) { toast(e.message, true); }
+};
+
+$('pw-restart').onclick = () => {
+  if (!needAcc()) return;
+  confirmBox('重启云电脑', '将通过平台接口重启该账号的云电脑，桌面会话会中断。', async () => {
+    try { await post(accUrl('restart')); toast('已下发重启'); refresh(); }
+    catch (e) { toast(e.message, true); }
+  });
+};
+$('pw-rebuild').onclick = () => {
+  if (!needAcc()) return;
+  confirmBox('重置云电脑服务', '高危操作：会重建该账号的云电脑服务，数据可能受影响。确认继续？', async () => {
+    try { await post(accUrl('rebuild') + '?confirm=RESET'); toast('已下发重置'); refresh(); }
+    catch (e) { toast(e.message, true); }
+  });
+};
+$('pw-queue-cancel').onclick = async () => {
+  if (!needAcc()) return;
+  try { await post(accUrl('cancel-queue')); toast('已取消排队'); refresh(); }
+  catch (e) { toast(e.message, true); }
+};
+$('pw-plan-save').onclick = async () => {
+  if (!needAcc()) return;
+  try {
+    await post(accUrl('config'), { power: { restart_plan: {
+      enabled: $('pw-plan-on').checked,
+      mode: $('pw-plan-mode').value,
+      time: $('pw-plan-time').value || '04:30',
+      weekday: Number($('pw-plan-day').value),
+    } } });
+    toast('重启计划已保存'); refresh();
+  } catch (e) { toast(e.message, true); }
+};
+
+$('lg-login').onclick = async () => {
+  if (!needAcc()) return;
+  const acc = $('lg-user').value.trim(), pass = $('lg-pass').value;
+  if (!acc || !pass) return toast('请填写登录账号和密码', true);
+  $('lg-login').disabled = true; $('lg-login').textContent = '登录中…';
+  try {
+    await post(accUrl('login'), { account: acc, password: pass, remember: $('lg-remember').checked });
+    $('lg-pass').value = '';
+    toast('登录成功，凭据已保存'); refresh();
+  } catch (e) { toast('登录失败：' + e.message, true); }
+  finally { $('lg-login').disabled = false; $('lg-login').textContent = '登录获取凭据'; }
+};
+$('lg-relogin').onclick = async () => {
+  if (!needAcc()) return;
+  try { await post(accUrl('relogin')); toast('续期成功'); refresh(); }
+  catch (e) { toast(e.message, true); }
+};
+$('lg-logout').onclick = () => {
+  if (!needAcc()) return;
+  confirmBox('清除登录', '将删除该账号的 JWT 与已存密码，保活会暂停直到重新登录。', async () => {
+    try { await post(accUrl('logout')); toast('已清除'); refresh(); }
+    catch (e) { toast(e.message, true); }
+  });
+};
+
+$('ac-rename').onclick = () => {
+  if (!needAcc()) return;
+  const a = S.accounts.find((x) => x.id === curId);
+  const n = prompt('新的显示名', a ? a.name : '');
+  if (!n || !n.trim()) return;
+  post(accUrl('config'), { name: n.trim() }).then(() => { toast('已重命名'); refresh(); }).catch((e) => toast(e.message, true));
+};
+$('ac-disable').onclick = async () => {
+  if (!needAcc()) return;
+  const a = S.accounts.find((x) => x.id === curId);
+  const want = a.enabled === false;
+  try { await post(accUrl('config'), { enabled: want }); toast(want ? '已启用' : '已停用'); refresh(); }
+  catch (e) { toast(e.message, true); }
+};
+$('ac-delete').onclick = () => {
+  if (!needAcc()) return;
+  const a = S.accounts.find((x) => x.id === curId);
+  confirmBox('删除账号', `将从面板移除「${a ? a.name : ''}」及其登录凭据，不影响平台上的云电脑。`, async () => {
+    try {
+      await del(`/api/accounts/${encodeURIComponent(curId)}`);
+      curId = ''; localStorage.removeItem('ta.cur');
+      toast('已删除'); refresh();
+    } catch (e) { toast(e.message, true); }
+  });
+};
+
+$('btn-add').onclick = () => {
+  $('add-name').value = ''; $('add-account').value = ''; $('add-pass').value = '';
+  $('modal-add').classList.add('on');
+  $('add-name').focus();
+};
+$('add-ok').onclick = async () => {
+  const name = $('add-name').value.trim() || $('add-account').value.trim();
+  const account = $('add-account').value.trim();
+  const password = $('add-pass').value;
+  if (!account) return toast('请填写登录账号', true);
+  $('add-ok').disabled = true; $('add-ok').textContent = '处理中…';
+  try {
+    const r = await post('/api/accounts', { name, account, password, enabled: $('add-enabled').checked });
+    $('modal-add').classList.remove('on');
+    if (r.id) { curId = r.id; localStorage.setItem('ta.cur', curId); }
+    toast(r.auth ? '账号已创建并登录' : '账号已创建');
+    refresh();
+  } catch (e) { toast(e.message, true); }
+  finally { $('add-ok').disabled = false; $('add-ok').textContent = '创建并登录'; }
+};
+
+$('btn-notify').onclick = () => {
+  const n = S.notify || {};
+  $('nt-on').checked = n.enabled !== false;
+  $('nt-webhook').value = '';
+  $('nt-webhook').placeholder = n.has_webhook ? '已配置（留空表示不修改）' : 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...';
+  $('modal-notify').classList.add('on');
+};
+$('nt-save').onclick = async () => {
+  try {
+    const body = { enabled: $('nt-on').checked };
+    if ($('nt-webhook').value.trim()) body.wecomWebhook = $('nt-webhook').value.trim();
+    await post('/api/notify', body);
+    $('modal-notify').classList.remove('on');
+    toast('通知设置已保存'); refresh();
+  } catch (e) { toast(e.message, true); }
+};
+$('nt-test').onclick = async () => {
+  try {
+    const body = { enabled: true };
+    if ($('nt-webhook').value.trim()) body.wecomWebhook = $('nt-webhook').value.trim();
+    await post('/api/notify', body);
+    await post('/api/notify/test');
+    toast('测试消息已发送');
+  } catch (e) { toast(e.message, true); }
+};
+
+$('btn-logout').onclick = async () => {
+  try { await fetch('/api/panel/logout', { method: 'POST' }); } catch {}
+  location.replace('/login');
+};
+
+[...document.querySelectorAll('[data-close]')].forEach((b) => {
+  b.addEventListener('click', () => b.closest('.modal').classList.remove('on'));
+});
+
+refresh();
+loadLogs();
+setInterval(refresh, 4000);
+setInterval(loadLogs, 3000);
+</script>
+</body>
+</html>

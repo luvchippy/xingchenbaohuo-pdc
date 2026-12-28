@@ -1,0 +1,238 @@
+/* ============================================================
+   登录页 —— 深墨蓝控制台风
+   签名元素：左侧实时心跳波形（保活 = 持续的心跳）
+   ============================================================ */
+body.login-page {
+  --lp-bg: #070c18;
+  --lp-text: #e9eefb;
+  --lp-dim: #7f8db0;
+  --lp-line: rgba(120, 148, 200, .16);
+  --lp-pulse: #4ee0a8;
+  --lp-accent: #5b8cff;
+
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  background: var(--lp-bg);
+  color: var(--lp-text);
+  font: 14px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ---------- 左侧：品牌 + 心跳 ---------- */
+.lp-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 46px 52px 40px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(91, 140, 255, .10) 0%, transparent 55%),
+    radial-gradient(90% 70% at 30% 100%, rgba(78, 224, 168, .07) 0%, transparent 60%),
+    #070c18;
+  border-right: 1px solid var(--lp-line);
+  overflow: hidden;
+}
+/* 极细网格，暗示监控台面 */
+.lp-visual::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(120, 148, 200, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 148, 200, .05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(90% 80% at 50% 40%, #000 30%, transparent 85%);
+  mask-image: radial-gradient(90% 80% at 50% 40%, #000 30%, transparent 85%);
+  pointer-events: none;
+}
+
+.lp-brand {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 12px;
+  letter-spacing: .3px;
+}
+.lp-brand .lp-mark {
+  width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(150deg, rgba(91, 140, 255, .30), rgba(78, 224, 168, .18));
+  border: 1px solid rgba(120, 148, 200, .28);
+}
+.lp-brand .lp-mark svg { width: 19px; height: 19px; }
+.lp-brand b { font-weight: 600; font-size: 15px; }
+.lp-brand span { color: var(--lp-dim); font-size: 12px; margin-left: 2px; }
+
+.lp-hero { position: relative; z-index: 1; margin: auto 0; }
+.lp-hero h1 {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 3.4vw, 44px);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+.lp-hero h1 em {
+  font-style: normal;
+  color: var(--lp-pulse);
+}
+.lp-hero p {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--lp-dim);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+/* 心跳波形：横向贯穿，缓慢流动 */
+.lp-scope {
+  position: relative; z-index: 1;
+  height: 96px;
+  margin: 34px 0 0;
+  width: calc(100% + 52px);
+  margin-left: -26px;
+}
+.lp-scope svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.lp-scope .wave {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* 基线：始终完整可见，保证任何时刻都不是空白 */
+.lp-scope .wave.base {
+  stroke: rgba(78, 224, 168, .38);
+  stroke-width: 1.6;
+}
+/* 流动高亮：一段光沿同一条波形扫过 */
+.lp-scope .wave.live {
+  stroke: var(--lp-pulse);
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 7px rgba(78, 224, 168, .75));
+  stroke-dasharray: 120 1600;
+  animation: lp-travel 3.4s linear infinite;
+}
+.lp-scope .wave.ghost {
+  stroke: rgba(120, 148, 200, .20);
+  stroke-width: 1;
+  transform: translateY(9px);
+}
+@keyframes lp-travel {
+  from { stroke-dashoffset: 1720; }
+  to   { stroke-dashoffset: 0; }
+}
+
+.lp-foot {
+  position: relative; z-index: 1;
+  display: flex; gap: 18px; flex-wrap: wrap;
+  color: #5c6989; font-size: 11.5px; letter-spacing: .2px;
+}
+.lp-foot span { display: inline-flex; align-items: center; gap: 7px; }
+.lp-foot i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--lp-pulse);
+  box-shadow: 0 0 0 3px rgba(78, 224, 168, .15);
+  animation: lp-blink 2.4s ease-in-out infinite;
+}
+@keyframes lp-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* ---------- 右侧：登录表单 ---------- */
+.lp-form-wrap {
+  display: grid; place-items: start center;
+  padding: 22vh 28px 40px;
+  background:
+    radial-gradient(80% 60% at 100% 0%, rgba(91, 140, 255, .07) 0%, transparent 60%),
+    #0a1020;
+}
+.lp-form {
+  width: 100%; max-width: 356px;
+  display: flex; flex-direction: column;
+  gap: 18px;
+  animation: lp-rise .5s cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes lp-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.lp-form .lp-title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.lp-form .lp-sub { margin: -8px 0 6px; color: var(--lp-dim); font-size: 13px; }
+
+.lp-field { display: flex; flex-direction: column; gap: 7px; }
+.lp-field > label { font-size: 12.5px; color: var(--lp-dim); letter-spacing: .2px; }
+.lp-input-wrap { position: relative; display: flex; align-items: center; }
+.lp-input-wrap > svg {
+  position: absolute; left: 13px; width: 16px; height: 16px;
+  color: #5f6d8f; pointer-events: none; transition: color .18s;
+}
+.lp-input-wrap input {
+  width: 100%;
+  padding: 12px 14px 12px 38px;
+  font: inherit;
+  color: var(--lp-text);
+  background: rgba(12, 19, 36, .9);
+  border: 1px solid var(--lp-line);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.lp-input-wrap input::placeholder { color: #4d5a78; }
+.lp-input-wrap input:focus {
+  border-color: rgba(91, 140, 255, .7);
+  background: rgba(14, 22, 42, .95);
+  box-shadow: 0 0 0 3px rgba(91, 140, 255, .16);
+}
+.lp-input-wrap:focus-within > svg { color: var(--lp-accent); }
+.lp-input-wrap.has-eye input { padding-right: 44px; }
+
+/* 密码可见性切换 */
+.lp-eye {
+  position: absolute; right: 8px;
+  width: 30px; height: 30px; display: grid; place-items: center;
+  background: none; border: 0; border-radius: 7px; cursor: pointer;
+  color: #5f6d8f;
+}
+.lp-eye:hover { color: var(--lp-text); background: rgba(120, 148, 200, .08); }
+.lp-eye svg { position: static; width: 17px; height: 17px; }
+
+.lp-submit {
+  margin-top: 4px;
+  width: 100%;
+  padding: 12px 16px;
+  font: inherit; font-weight: 600; letter-spacing: .01em;
+  color: #051018;
+  background: linear-gradient(135deg, #63e6b4, #4ee0a8);
+  border: 0; border-radius: 10px;
+  cursor: pointer;
+  transition: transform .12s, box-shadow .18s, filter .18s;
+  box-shadow: 0 6px 16px rgba(78, 224, 168, .16);
+}
+.lp-submit:hover { filter: brightness(1.05); box-shadow: 0 8px 20px rgba(78, 224, 168, .24); }
+.lp-submit:active { transform: translateY(1px); }
+.lp-submit:disabled { opacity: .6; cursor: progress; box-shadow: none; }
+.lp-submit:focus-visible { outline: 2px solid #9ff5d6; outline-offset: 2px; }
+
+.lp-error {
+  min-height: 19px; margin: 0;
+  font-size: 12.5px; color: #ff9090;
+  display: flex; align-items: center; gap: 6px;
+  opacity: 0; transform: translateY(-2px);
+  transition: opacity .18s, transform .18s;
+}
+.lp-error.show { opacity: 1; transform: none; }
+.lp-error::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #ff9090; flex: none; }
+
+.lp-note {
+  margin-top: 4px; color: #4d5a78; font-size: 11.5px; line-height: 1.6;
+  border-top: 1px solid var(--lp-line); padding-top: 14px;
+}
+
+.lp-form a, .lp-form button { outline-offset: 2px; }
+
+@media (max-width: 860px) {
+  body.login-page { grid-template-columns: 1fr; overflow: auto; }
+  .lp-visual { display: none; }
+  .lp-form-wrap { min-height: 100vh; padding: 34px 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-scope .wave.live, .lp-foot i, .lp-form { animation: none !important; }
+  .lp-scope .wave.live { stroke-dasharray: none; opacity: .55; }
+}

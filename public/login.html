@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>登录 · TeleAgent 多账号保活</title>
+<link rel="stylesheet" href="/login.css" />
+</head>
+<body class="login-page">
+
+  <section class="lp-visual" aria-hidden="true">
+    <div class="lp-brand">
+      <span class="lp-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#8fe6c4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12h4l2.5-7 4 14 2.5-7H22" />
+        </svg>
+      </span>
+      <div><b>TeleAgent</b> <span>多账号保活</span></div>
+    </div>
+
+    <div class="lp-hero">
+      <h1>让每一台云电脑<br>都<em>保持在线</em></h1>
+      <p>多账号独立登录态、独立换票、独立心跳、断线自愈。你只管登录，剩下的交给它。</p>
+      <div class="lp-scope">
+        <svg viewBox="0 0 760 96" preserveAspectRatio="none">
+          <path class="wave ghost" d="M0 56 H760" />
+          <path class="wave base" d="M0 48 H150 l14 0 l8 -26 l10 52 l9 -40 l7 14 H380 l12 0 l7 -18 l9 34 l7 -16 H760" />
+          <path class="wave live" d="M0 48 H150 l14 0 l8 -26 l10 52 l9 -40 l7 14 H380 l12 0 l7 -18 l9 34 l7 -16 H760" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="lp-foot">
+      <span><i></i>换票保活中</span>
+      <span>独立会话隔离</span>
+      <span>凭据仅存本机</span>
+    </div>
+  </section>
+
+  <section class="lp-form-wrap">
+    <form class="lp-form" id="loginForm" autocomplete="on" novalidate>
+      <h2 class="lp-title" id="formTitle">登录控制台</h2>
+      <p class="lp-sub" id="formSub">使用管理员账号进入保活面板</p>
+
+      <div class="lp-field">
+        <label for="user">用户名</label>
+        <div class="lp-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21a8 8 0 0 0-16 0" /><circle cx="12" cy="8" r="4" />
+          </svg>
+          <input id="user" name="user" value="admin" autocomplete="username" required />
+        </div>
+      </div>
+
+      <div class="lp-field">
+        <label for="password" id="pwdLabel">密码</label>
+        <div class="lp-input-wrap has-eye">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="10" width="16" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
+          </svg>
+          <input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required autofocus />
+          <button class="lp-eye" type="button" id="togglePwd" aria-label="显示密码" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="2.6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="lp-field" id="confirmWrap" style="display:none">
+        <label for="password2">确认密码</label>
+        <div class="lp-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 12l2 2 4-4" /><circle cx="12" cy="12" r="9" />
+          </svg>
+          <input id="password2" name="password2" type="password" placeholder="再输一次密码" autocomplete="new-password" />
+        </div>
+      </div>
+
+      <button class="lp-submit" type="submit" id="btnLogin">登录</button>
+      <p class="lp-error" id="loginErr" role="alert" aria-live="polite"></p>
+      <p class="lp-note" id="formNote">TeleAgent 云电脑保活 · 凭据与登录态仅保存在本机数据目录</p>
+    </form>
+  </section>
+
+  <script>
+    (function () {
+      const f = document.getElementById('loginForm');
+      const err = document.getElementById('loginErr');
+      const btn = document.getElementById('btnLogin');
+      const pwd = document.getElementById('password');
+      const pwd2 = document.getElementById('password2');
+      const eye = document.getElementById('togglePwd');
+      let setupMode = false;   // 首次运行：设置管理员密码
+      let canSetup = false;     // 仅本机允许初始化
+
+      eye.addEventListener('click', () => {
+        const show = pwd.type === 'password';
+        pwd.type = show ? 'text' : 'password';
+        eye.setAttribute('aria-pressed', String(show));
+        eye.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+        pwd.focus();
+      });
+
+      function showError(msg) {
+        err.textContent = msg;
+        err.classList.add('show');
+      }
+
+      function setBusy(busy, text) {
+        btn.disabled = busy;
+        btn.textContent = busy ? '处理中…' : text;
+      }
+
+      function enterSetupMode() {
+        setupMode = true;
+        document.getElementById('formTitle').textContent = '首次初始化';
+        document.getElementById('formSub').textContent = '设置管理员账号密码，之后用它登录面板';
+        document.getElementById('pwdLabel').textContent = '新密码';
+        pwd.placeholder = '至少 8 位';
+        pwd.setAttribute('autocomplete', 'new-password');
+        document.getElementById('confirmWrap').style.display = '';
+        document.getElementById('formNote').textContent = '仅首次可用 · 只允许在本机完成 · 密码只保存哈希';
+        btn.textContent = '设置并进入';
+        pwd.focus();
+      }
+
+      // 启动时询问是否需要初始化
+      fetch('/api/panel/setup-state')
+        .then((r) => r.json())
+        .then((j) => {
+          if (j && j.need_setup) {
+            canSetup = !!j.local;
+            if (canSetup) { enterSetupMode(); return; }
+            document.getElementById('formTitle').textContent = '尚未初始化';
+            document.getElementById('formSub').textContent = '请在本机浏览器首次打开本页面完成设置';
+            document.getElementById('formNote').textContent = '首次设置只允许在本机进行（推荐 SSH 隧道），或用 TA_PANEL_PASSWORD 环境变量预设密码。';
+            btn.disabled = true;
+            showError('当前不是本机访问，无法完成首次设置');
+          }
+        })
+        .catch(() => {});
+
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        err.textContent = '';
+        err.classList.remove('show');
+        const user = document.getElementById('user').value.trim();
+        const pass = pwd.value;
+        if (!user || !pass) { showError('请输入用户名和密码'); return; }
+
+        if (setupMode) {
+          if (pass.length < 8) { showError('密码至少 8 位'); return; }
+          if (pass !== pwd2.value) { showError('两次输入的密码不一致'); pwd2.focus(); return; }
+          setBusy(true);
+          try {
+            const r = await fetch('/api/panel/setup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ user, password: pass }),
+            });
+            const j = await r.json().catch(() => ({}));
+            if (r.ok && j.ok) { location.replace('/'); return; }
+            showError(j.error || '设置失败');
+          } catch (x) {
+            showError('网络错误：' + x.message);
+          } finally { setBusy(false, '设置并进入'); }
+          return;
+        }
+
+        setBusy(true);
+        try {
+          const r = await fetch('/api/panel/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user, password: pass }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j.ok) { location.replace('/'); return; }
+          if (j.need_setup) {
+            if (j.local === false || j.can_setup === false) { showError(j.error); return; }
+            setupMode = true;
+            enterSetupMode();
+            showError('面板尚未初始化，请先设置管理员密码');
+            return;
+          }
+          showError(j.error || '登录失败');
+          pwd.select();
+        } catch (x) {
+          showError('网络错误：' + x.message);
+        } finally { setBusy(false, setupMode ? '设置并进入' : '登录'); }
+      });
+    })();
+  </script>
+</body>
+</html>
