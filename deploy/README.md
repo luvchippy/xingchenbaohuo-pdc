@@ -35,6 +35,13 @@ TeleAgent 云电脑（Windows，无公网 IP）
 - `.gitignore` 已忽略 `data/`、`.env`、`node_modules/`、`*.log`。
 - 文档与示例统一使用 `<PUBLIC_HOST>`、`<SUBDOMAIN>`、`<FRP_TOKEN>`、`<SSH_REMOTE_PORT>` 等占位符。
 
+## 多账号控制台（multi-account 分支）
+
+本仓库 `main` 是单账号版：一个进程只登录一个 TeleAgent 账号。
+如需一个面板同时管理多个 TeleAgent 账号（各自独立 JWT、密码密文、保活循环和积分计划），见本仓库的 `multi-account` 分支：
+基于 [zl498409533/teleagent-multi](https://github.com/zl498409533/teleagent-multi)（本身基于 ihpdc/xingchenbaohuo-pdc 改造），并合入了本仓库的滑块候选消歧修复。
+多账号版面板的「新增账号」会立即用账号密码登录并开始保活，数据同样在 `data/accounts/<id>/` 下按账号隔离，`data/`、`.env` 一律不入库。
+
 ## 中转机（frps）选型
 
 中转机只需要满足三件事：**公网 IP 可达**、**云电脑能出站连到它**、**常开**。frps 是单个 Go 二进制，内存占用很小（约十几 MB）。
